@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ezan-vakitleri-cache-v5';
+const CACHE_NAME = 'ezan-vakitleri-cache-v7';
 
 // Allow the page to force this SW to activate immediately (update banner)
 self.addEventListener('message', (event) => {
@@ -6,9 +6,12 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
   }
 });
+
 const ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './app.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -34,14 +37,14 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 // Fetch event - Network First for HTML, Cache First for others
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (!event.request.url.startsWith('http')) return;
   // Always let aladhan API requests go through the network directly
   if (event.request.url.includes('api.aladhan.com')) return;
 
@@ -50,12 +53,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {
-          return caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, networkResponse.clone());
-            return networkResponse;
-          });
+          if (networkResponse && networkResponse.ok) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request).then((res) => res || caches.match('./index.html')))
     );
     return;
   }
@@ -63,20 +67,26 @@ self.addEventListener('fetch', (event) => {
   // Cache First for other assets (fonts: stale-while-revalidate)
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
+      const isGoogleFont =
+        event.request.url.includes('fonts.googleapis.com') ||
+        event.request.url.includes('fonts.gstatic.com');
+
       if (cachedResponse) {
-        if (event.request.url.includes('fonts.googleapis.com') || event.request.url.includes('fonts.gstatic.com')) {
-          fetch(event.request).then(res => {
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, res));
+        if (isGoogleFont) {
+          fetch(event.request).then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
           }).catch(() => {});
         }
         return cachedResponse;
       }
+
       return fetch(event.request).then((networkResponse) => {
-        if (event.request.url.includes('fonts.googleapis.com') || event.request.url.includes('fonts.gstatic.com')) {
-          return caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, networkResponse.clone());
-            return networkResponse;
-          });
+        if (isGoogleFont && networkResponse && networkResponse.ok) {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return networkResponse;
       });
