@@ -147,9 +147,15 @@ body {
   width: 100%;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: max(10px, env(safe-area-inset-top)) 16px max(10px, env(safe-area-inset-bottom));
+  padding: max(10px, env(safe-area-inset-top)) 16px calc(68px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
+}
+
+.tab-view {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 /* ===== TOP BAR ===== */
@@ -891,9 +897,216 @@ body {
   color: var(--text-secondary);
 }
 
+/* ===== BOTTOM NAVIGATION ===== */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background-color: var(--surface);
+  border-top: 1px solid var(--hairline-strong);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bottom-nav-inner {
+  max-width: 440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 58px;
+}
+
+.nav-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: color 150ms var(--ease-calm), background-color 150ms var(--ease-calm);
+}
+
+.nav-tab:active {
+  background-color: var(--surface-raised);
+}
+
+.nav-tab.is-active {
+  color: var(--accent);
+}
+
+.nav-tab.is-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background-color: var(--accent);
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ===== RAMAZAN İMSAKİYESİ ===== */
+.imsakiye-header {
+  padding: 2px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.imsakiye-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.imsakiye-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.imsakiye-meta {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.imsakiye-status {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--accent);
+}
+
+.imsakiye-card {
+  background-color: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card), var(--inset-highlight);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.imsakiye-head,
+.imsakiye-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 0.92fr;
+  align-items: center;
+  gap: 4px;
+}
+
+.imsakiye-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background-color: var(--surface-raised);
+  border-bottom: 1px solid var(--hairline-strong);
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.imsakiye-col-right {
+  text-align: right;
+}
+
+.imsakiye-row {
+  position: relative;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hairline);
+  transition: background-color 150ms var(--ease-calm);
+}
+
+.imsakiye-row:last-child {
+  border-bottom: none;
+}
+
+.imsakiye-day-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.imsakiye-day-num {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.imsakiye-day-date {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--text-secondary);
+}
+
+.imsakiye-tag {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--accent);
+}
+
+.imsakiye-time {
+  text-align: right;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.imsakiye-time--iftar {
+  color: var(--accent);
+}
+
+.imsakiye-time--yatsi {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.imsakiye-row.is-today {
+  background-color: var(--surface-raised);
+  box-shadow: var(--inset-highlight);
+}
+
+.imsakiye-row.is-today::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: var(--accent);
+}
+
+.imsakiye-row.is-passed .imsakiye-day-num,
+.imsakiye-row.is-passed .imsakiye-time {
+  color: var(--text-muted);
+}
+
 /* ===== FORCED COLORS (HIGH CONTRAST) ===== */
 @media (forced-colors: active) {
   .schedule-card,
+  .imsakiye-card,
+  .bottom-nav,
   .theme-trigger,
   .offline-card,
   #update-banner,
@@ -903,12 +1116,15 @@ body {
   }
 
   .prayer-row.is-active,
+  .imsakiye-row.is-today,
   .theme-option.selected {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 
-  .prayer-row.is-active::before {
+  .prayer-row.is-active::before,
+  .imsakiye-row.is-today::before,
+  .nav-tab.is-active::before {
     background-color: Highlight;
   }
 

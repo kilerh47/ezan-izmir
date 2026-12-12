@@ -127,6 +127,12 @@
   let isLoadingData = false;
   let lastIsNightTime = null;
   let activeLoadToken = 0;
+  let activeTab = "vakitler";
+  let currentHijriYear = null;
+  let currentHijriMonth = null;
+  let ramazanDays = null;
+  let ramazanLoadedCity = null;
+  let ramazanLoadToken = 0;
 
   function getNow() {
     return new Date();
@@ -204,6 +210,10 @@
       const year = typeof hijri.year === 'string' || typeof hijri.year === 'number' ? String(hijri.year) : "";
       const formatted = `${day} ${trMonth} ${year}`.trim();
       if (formatted) entry.hijri = formatted;
+      const mNum = parseInt(hijri.month?.number, 10);
+      const yNum = parseInt(hijri.year, 10);
+      if (mNum >= 1 && mNum <= 12) entry.hijriMonthNum = mNum;
+      if (yNum >= 1400 && yNum <= 1600) entry.hijriYearNum = yNum;
     }
     return entry;
   }
@@ -249,6 +259,8 @@
       if (typeof currentTimes.hijri === 'string' && currentTimes.hijri) {
         hijriStr = currentTimes.hijri;
       }
+      if (currentTimes.hijriMonthNum) currentHijriMonth = currentTimes.hijriMonthNum;
+      if (currentTimes.hijriYearNum) currentHijriYear = currentTimes.hijriYearNum;
       setOfflineOverlayVisible(false);
       renderUI();
     }
@@ -284,6 +296,8 @@
           currentTimes = storedData[fDay];
           loadedDayKey = fDay;
           hijriStr = typeof currentTimes.hijri === 'string' ? currentTimes.hijri : "-- ------ ----";
+          if (currentTimes.hijriMonthNum) currentHijriMonth = currentTimes.hijriMonthNum;
+          if (currentTimes.hijriYearNum) currentHijriYear = currentTimes.hijriYearNum;
           setOfflineOverlayVisible(false);
           renderUI();
         }
@@ -308,6 +322,8 @@
           currentTimes = entry;
           loadedDayKey = fDay;
           hijriStr = entry.hijri;
+          if (entry.hijriMonthNum) currentHijriMonth = entry.hijriMonthNum;
+          if (entry.hijriYearNum) currentHijriYear = entry.hijriYearNum;
 
           storedData[fDay] = entry;
           cachedMonthData[fDay] = entry;
@@ -750,6 +766,8 @@
     currentTimes = null;
     loadedDayKey = null;
     cachedMonthData = {};
+    ramazanDays = null;
+    ramazanLoadedCity = null;
     hijriStr = "-- ------ ----";
     document.getElementById('hijri-date').textContent = hijriStr;
     document.getElementById('prayer-list-container').replaceChildren();
@@ -758,6 +776,9 @@
 
     await loadData();
     update();
+    if (activeTab === 'imsakiye') {
+      await loadRamazanData();
+    }
   }
 
   function attachSwipeClose(panelEl, onClose) {
@@ -769,6 +790,242 @@
       const dy = e.changedTouches[0].clientY - startY;
       if (dy > 80) onClose();
     }, { passive: true });
+  }
+
+  // ===== RAMAZAN İMSAKİYESİ & TABS =====
+  const SHORT_MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  const SHORT_DAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+
+  function parseGregorianKey(key) {
+    if (typeof key !== 'string') return null;
+    const parts = key.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+    const [d, m, y] = parts;
+    return new Date(y, m - 1, d);
+  }
+
+  function formatShortTrDate(key) {
+    const dt = parseGregorianKey(key);
+    if (!dt) return key;
+    return `${dt.getDate()} ${SHORT_MONTHS[dt.getMonth()]} ${SHORT_DAYS[dt.getDay()]}`;
+  }
+
+  function getTargetRamazanYear() {
+    let year = currentHijriYear;
+    let month = currentHijriMonth;
+    if (!year || !month) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+          year: 'numeric',
+          month: 'numeric'
+        }).formatToParts(getNow());
+        const yPart = parts.find((p) => p.type === 'year');
+        const mPart = parts.find((p) => p.type === 'month');
+        if (yPart && mPart) {
+          year = parseInt(yPart.value, 10);
+          month = parseInt(mPart.value, 10);
+        }
+      } catch (e) {}
+    }
+    if (!year || Number.isNaN(year)) year = 1448;
+    if (!month || Number.isNaN(month)) month = 1;
+    return month > 9 ? year + 1 : year;
+  }
+
+  function isValidRamazanList(list) {
+    return Array.isArray(list) && list.length >= 28 && list.every((d) =>
+      d && typeof d.gDate === 'string' && typeof d.hDay === 'number' &&
+      TIME_RE.test(d.Imsak) && TIME_RE.test(d.Aksam) && TIME_RE.test(d.Yatsi)
+    );
+  }
+
+  async function loadRamazanData() {
+    const token = ++ramazanLoadToken;
+    const cityKeySnapshot = selectedCity.key;
+    const targetYear = getTargetRamazanYear();
+    const rCacheKey = `ezanRamazan_${cityKeySnapshot}_${targetYear}_V1`;
+
+    const statusEl = document.getElementById('imsakiye-status');
+    const emptyEl = document.getElementById('imsakiye-empty');
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (statusEl && (!ramazanDays || ramazanLoadedCity !== cityKeySnapshot)) {
+      statusEl.textContent = `${selectedCity.name} için yükleniyor...`;
+    }
+
+    try {
+      const stored = localStorage.getItem(rCacheKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (isValidRamazanList(parsed)) {
+          ramazanDays = parsed;
+          ramazanLoadedCity = cityKeySnapshot;
+          renderImsakiye(targetYear);
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const res = await fetch(
+        `https://api.aladhan.com/v1/hijriCalendarByCity/${targetYear}/9?city=${encodeURIComponent(cityKeySnapshot)}&country=Turkey&method=13`,
+        { referrerPolicy: 'no-referrer', credentials: 'omit' }
+      );
+      if (!res.ok) throw new Error("Ramazan fetch failed");
+      const json = await res.json();
+
+      if (token !== ramazanLoadToken || selectedCity.key !== cityKeySnapshot) return;
+      if (!json || !Array.isArray(json.data)) throw new Error("Invalid Ramazan response");
+
+      const list = [];
+      json.data.forEach((item) => {
+        const gDate = item?.date?.gregorian?.date;
+        const hDay = parseInt(item?.date?.hijri?.day, 10);
+        const t = item?.timings;
+        const imsak = cleanTime(t?.Fajr);
+        const aksam = cleanTime(t?.Maghrib);
+        const yatsi = cleanTime(t?.Isha);
+        if (typeof gDate === 'string' && hDay >= 1 && hDay <= 30 && imsak && aksam && yatsi) {
+          list.push({ gDate, hDay, Imsak: imsak, Aksam: aksam, Yatsi: yatsi });
+        }
+      });
+
+      if (!isValidRamazanList(list)) throw new Error("Incomplete Ramazan data");
+
+      ramazanDays = list;
+      ramazanLoadedCity = cityKeySnapshot;
+      try {
+        localStorage.setItem(rCacheKey, JSON.stringify(list));
+      } catch (e) {}
+
+      renderImsakiye(targetYear);
+    } catch (err) {
+      if (token !== ramazanLoadToken || selectedCity.key !== cityKeySnapshot) return;
+      if (!ramazanDays || ramazanLoadedCity !== cityKeySnapshot) {
+        if (statusEl) statusEl.textContent = "Veri alınamadı";
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        const listEl = document.getElementById('imsakiye-list');
+        if (listEl) listEl.replaceChildren();
+      }
+    }
+  }
+
+  function renderImsakiye(targetYear) {
+    const listEl = document.getElementById('imsakiye-list');
+    const statusEl = document.getElementById('imsakiye-status');
+    const yearMetaEl = document.getElementById('imsakiye-year-meta');
+    const emptyEl = document.getElementById('imsakiye-empty');
+    if (!listEl || !ramazanDays) return;
+
+    if (emptyEl) emptyEl.classList.add('hidden');
+    listEl.replaceChildren();
+
+    const now = getNow();
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayKey = formatDayKey(now);
+
+    const firstDate = parseGregorianKey(ramazanDays[0].gDate);
+    const lastDate = parseGregorianKey(ramazanDays[ramazanDays.length - 1].gDate);
+    if (yearMetaEl && firstDate) {
+      yearMetaEl.textContent = `${firstDate.getFullYear()} · ${targetYear} Hicri`;
+    }
+
+    const todayEntry = ramazanDays.find((d) => d.gDate === todayKey);
+    if (statusEl) {
+      if (todayEntry) {
+        statusEl.textContent = `Ramazan'ın ${todayEntry.hDay}. günü · İmsak ${todayEntry.Imsak} · İftar ${todayEntry.Aksam}`;
+      } else if (firstDate && todayMid < firstDate) {
+        const daysLeft = Math.ceil((firstDate.getTime() - todayMid.getTime()) / 86400000);
+        const startTxt = `${firstDate.getDate()} ${SHORT_MONTHS[firstDate.getMonth()]}`;
+        const endTxt = lastDate ? `${lastDate.getDate()} ${SHORT_MONTHS[lastDate.getMonth()]} ${lastDate.getFullYear()}` : '';
+        statusEl.textContent = `Ramazan'a ${daysLeft} gün kaldı · ${startTxt} – ${endTxt}`;
+      } else {
+        statusEl.textContent = `${selectedCity.name} · Diyanet vakitleri`;
+      }
+    }
+
+    ramazanDays.forEach((day) => {
+      const row = document.createElement('div');
+      const rowDate = parseGregorianKey(day.gDate);
+      const isToday = day.gDate === todayKey;
+      const isPassed = !isToday && rowDate && rowDate < todayMid;
+
+      row.className = 'imsakiye-row' + (isToday ? ' is-today' : '') + (isPassed ? ' is-passed' : '');
+      row.setAttribute('role', 'listitem');
+
+      const dayCol = document.createElement('div');
+      dayCol.className = 'imsakiye-day-col';
+
+      const dayNum = document.createElement('span');
+      dayNum.className = 'imsakiye-day-num';
+      dayNum.textContent = `${day.hDay}. Gün`;
+
+      const dayDate = document.createElement('span');
+      dayDate.className = 'imsakiye-day-date';
+      dayDate.textContent = formatShortTrDate(day.gDate);
+
+      dayCol.appendChild(dayNum);
+      dayCol.appendChild(dayDate);
+
+      if (isToday || day.hDay === 27) {
+        const tag = document.createElement('span');
+        tag.className = 'imsakiye-tag';
+        tag.textContent = isToday && day.hDay === 27
+          ? 'Bugün · Kadir Gecesi'
+          : (isToday ? 'Bugün' : 'Kadir Gecesi');
+        dayCol.appendChild(tag);
+      }
+
+      const imsakEl = document.createElement('span');
+      imsakEl.className = 'imsakiye-time';
+      imsakEl.textContent = day.Imsak;
+
+      const iftarEl = document.createElement('span');
+      iftarEl.className = 'imsakiye-time imsakiye-time--iftar';
+      iftarEl.textContent = day.Aksam;
+
+      const yatsiEl = document.createElement('span');
+      yatsiEl.className = 'imsakiye-time imsakiye-time--yatsi';
+      yatsiEl.textContent = day.Yatsi;
+
+      row.appendChild(dayCol);
+      row.appendChild(imsakEl);
+      row.appendChild(iftarEl);
+      row.appendChild(yatsiEl);
+      listEl.appendChild(row);
+    });
+  }
+
+  function switchTab(tab) {
+    activeTab = tab === 'imsakiye' ? 'imsakiye' : 'vakitler';
+    const isImsakiye = activeTab === 'imsakiye';
+
+    const vakitlerView = document.getElementById('view-vakitler');
+    const imsakiyeView = document.getElementById('view-imsakiye');
+    const vakitlerBtn = document.getElementById('tab-btn-vakitler');
+    const imsakiyeBtn = document.getElementById('tab-btn-imsakiye');
+
+    if (vakitlerView) vakitlerView.classList.toggle('hidden', isImsakiye);
+    if (imsakiyeView) imsakiyeView.classList.toggle('hidden', !isImsakiye);
+    if (vakitlerBtn) {
+      vakitlerBtn.classList.toggle('is-active', !isImsakiye);
+      vakitlerBtn.setAttribute('aria-selected', isImsakiye ? 'false' : 'true');
+    }
+    if (imsakiyeBtn) {
+      imsakiyeBtn.classList.toggle('is-active', isImsakiye);
+      imsakiyeBtn.setAttribute('aria-selected', isImsakiye ? 'true' : 'false');
+    }
+
+    if (isImsakiye) {
+      if (!ramazanDays || ramazanLoadedCity !== selectedCity.key) {
+        loadRamazanData().then(() => {
+          const todayRow = document.querySelector('.imsakiye-row.is-today');
+          if (todayRow) todayRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        });
+      } else {
+        const todayRow = document.querySelector('.imsakiye-row.is-today');
+        if (todayRow) todayRow.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   // ===== INIT =====
@@ -796,6 +1053,11 @@
     themePickerBtn.addEventListener('click', openThemeSheet);
     themeBackdrop.addEventListener('click', closeThemeSheet);
     attachSwipeClose(themePanel, closeThemeSheet);
+
+    const tabVakitlerBtn = document.getElementById('tab-btn-vakitler');
+    const tabImsakiyeBtn = document.getElementById('tab-btn-imsakiye');
+    if (tabVakitlerBtn) tabVakitlerBtn.addEventListener('click', () => switchTab('vakitler'));
+    if (tabImsakiyeBtn) tabImsakiyeBtn.addEventListener('click', () => switchTab('imsakiye'));
 
     const offlineReloadBtn = document.getElementById('offline-reload-btn');
     if (offlineReloadBtn) {

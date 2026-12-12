@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ezan-vakitleri-cache-v11';
+const CACHE_NAME = 'ezan-vakitleri-cache-v12';
 
 // Allow the page to force this SW to activate immediately (update banner)
 self.addEventListener('message', (event) => {

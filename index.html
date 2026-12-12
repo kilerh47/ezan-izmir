@@ -96,61 +96,104 @@
       </div>
     </header>
 
-    <!-- HERO COUNTDOWN (OPEN ON CALM BACKGROUND) -->
-    <main class="hero-countdown">
-      <p class="hero-context">
-        <span id="upcoming-prayer-name">Akşam</span> vaktine kalan<span class="hero-sep" aria-hidden="true">·</span><span id="target-prayer-time" class="hero-target-time">--:--</span>
-      </p>
+    <div id="view-vakitler" class="tab-view">
+      <!-- HERO COUNTDOWN (OPEN ON CALM BACKGROUND) -->
+      <main class="hero-countdown">
+        <p class="hero-context">
+          <span id="upcoming-prayer-name">Akşam</span> vaktine kalan<span class="hero-sep" aria-hidden="true">·</span><span id="target-prayer-time" class="hero-target-time">--:--</span>
+        </p>
 
-      <div class="countdown-readout" aria-live="off">
-        <div class="countdown-unit">
-          <span id="hour-value" class="countdown-digits">00</span>
-          <span class="countdown-label">saat</span>
+        <div class="countdown-readout" aria-live="off">
+          <div class="countdown-unit">
+            <span id="hour-value" class="countdown-digits">00</span>
+            <span class="countdown-label">saat</span>
+          </div>
+          <span class="countdown-colon" aria-hidden="true">:</span>
+          <div class="countdown-unit">
+            <span id="minute-value" class="countdown-digits">00</span>
+            <span class="countdown-label">dakika</span>
+          </div>
+          <span class="countdown-colon" aria-hidden="true">:</span>
+          <div class="countdown-unit">
+            <span id="second-value" class="countdown-digits countdown-digits--sec">00</span>
+            <span class="countdown-label">saniye</span>
+          </div>
         </div>
-        <span class="countdown-colon" aria-hidden="true">:</span>
-        <div class="countdown-unit">
-          <span id="minute-value" class="countdown-digits">00</span>
-          <span class="countdown-label">dakika</span>
+
+        <!-- Horizontal Day Progress Signature -->
+        <div class="day-track" aria-hidden="true">
+          <svg id="day-track-svg" class="day-track-svg" viewBox="0 0 320 28" preserveAspectRatio="xMidYMid meet">
+            <line class="track-rail" x1="14" y1="14" x2="306" y2="14"></line>
+            <line id="day-progress-fill" class="track-fill" x1="14" y1="14" x2="14" y2="14"></line>
+            <g id="day-track-ticks"></g>
+            <g id="day-celestial-marker" transform="translate(14, 14)">
+              <circle class="celestial-disc" cx="0" cy="0" r="10"></circle>
+              <g id="day-sun-icon" class="celestial-sun">
+                <circle cx="0" cy="0" r="2.6"></circle>
+                <line x1="0" y1="-4.5" x2="0" y2="-6.2"></line>
+                <line x1="0" y1="4.5" x2="0" y2="6.2"></line>
+                <line x1="-4.5" y1="0" x2="-6.2" y2="0"></line>
+                <line x1="4.5" y1="0" x2="6.2" y2="0"></line>
+                <line x1="-3.2" y1="-3.2" x2="-4.4" y2="-4.4"></line>
+                <line x1="3.2" y1="3.2" x2="4.4" y2="4.4"></line>
+                <line x1="-3.2" y1="3.2" x2="-4.4" y2="4.4"></line>
+                <line x1="3.2" y1="-3.2" x2="4.4" y2="-4.4"></line>
+              </g>
+              <g id="day-moon-icon" class="celestial-moon hidden">
+                <path d="M1.8 -5.0 A5.2 5.2 0 1 0 5.0 1.8 A4.2 4.2 0 0 1 1.8 -5.0 Z"></path>
+              </g>
+            </g>
+          </svg>
         </div>
-        <span class="countdown-colon" aria-hidden="true">:</span>
-        <div class="countdown-unit">
-          <span id="second-value" class="countdown-digits countdown-digits--sec">00</span>
-          <span class="countdown-label">saniye</span>
+      </main>
+
+      <!-- UNIFIED PRAYER SCHEDULE CARD -->
+      <section class="schedule-section" aria-label="Günün namaz vakitleri">
+        <div id="prayer-list-container" class="schedule-card"></div>
+      </section>
+    </div>
+
+    <!-- RAMAZAN İMSAKİYESİ TAB -->
+    <div id="view-imsakiye" class="tab-view hidden">
+      <div class="imsakiye-header">
+        <div class="imsakiye-title-row">
+          <h2 class="imsakiye-title">Ramazan İmsakiyesi</h2>
+          <span id="imsakiye-year-meta" class="imsakiye-meta">--</span>
         </div>
+        <p id="imsakiye-status" class="imsakiye-status">Yükleniyor...</p>
       </div>
 
-      <!-- Horizontal Day Progress Signature -->
-      <div class="day-track" aria-hidden="true">
-        <svg id="day-track-svg" class="day-track-svg" viewBox="0 0 320 28" preserveAspectRatio="xMidYMid meet">
-          <line class="track-rail" x1="14" y1="14" x2="306" y2="14"></line>
-          <line id="day-progress-fill" class="track-fill" x1="14" y1="14" x2="14" y2="14"></line>
-          <g id="day-track-ticks"></g>
-          <g id="day-celestial-marker" transform="translate(14, 14)">
-            <circle class="celestial-disc" cx="0" cy="0" r="10"></circle>
-            <g id="day-sun-icon" class="celestial-sun">
-              <circle cx="0" cy="0" r="2.6"></circle>
-              <line x1="0" y1="-4.5" x2="0" y2="-6.2"></line>
-              <line x1="0" y1="4.5" x2="0" y2="6.2"></line>
-              <line x1="-4.5" y1="0" x2="-6.2" y2="0"></line>
-              <line x1="4.5" y1="0" x2="6.2" y2="0"></line>
-              <line x1="-3.2" y1="-3.2" x2="-4.4" y2="-4.4"></line>
-              <line x1="3.2" y1="3.2" x2="4.4" y2="4.4"></line>
-              <line x1="-3.2" y1="3.2" x2="-4.4" y2="4.4"></line>
-              <line x1="3.2" y1="-3.2" x2="4.4" y2="-4.4"></line>
-            </g>
-            <g id="day-moon-icon" class="celestial-moon hidden">
-              <path d="M1.8 -5.0 A5.2 5.2 0 1 0 5.0 1.8 A4.2 4.2 0 0 1 1.8 -5.0 Z"></path>
-            </g>
-          </g>
-        </svg>
-      </div>
-    </main>
-
-    <!-- UNIFIED PRAYER SCHEDULE CARD -->
-    <section class="schedule-section" aria-label="Günün namaz vakitleri">
-      <div id="prayer-list-container" class="schedule-card"></div>
-    </section>
+      <section class="imsakiye-card" aria-label="Ramazan imsakiyesi tablosu">
+        <div class="imsakiye-head" aria-hidden="true">
+          <span>Gün</span>
+          <span class="imsakiye-col-right">İmsak</span>
+          <span class="imsakiye-col-right">İftar</span>
+          <span class="imsakiye-col-right">Yatsı</span>
+        </div>
+        <div id="imsakiye-list" class="imsakiye-list" role="list"></div>
+        <div id="imsakiye-empty" class="no-results hidden">İmsakiye yüklenemedi. İnternet bağlantınızı kontrol edin.</div>
+      </section>
+    </div>
   </div>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav" aria-label="Ana menü">
+    <div class="bottom-nav-inner" role="tablist">
+      <button id="tab-btn-vakitler" type="button" class="nav-tab is-active" role="tab" aria-selected="true" aria-controls="view-vakitler">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15.5 14"></polyline>
+        </svg>
+        <span>Vakitler</span>
+      </button>
+      <button id="tab-btn-imsakiye" type="button" class="nav-tab" role="tab" aria-selected="false" aria-controls="view-imsakiye">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+        <span>İmsakiye</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- CITY PICKER BOTTOM SHEET -->
   <div id="city-sheet" class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Şehir seçimi">
