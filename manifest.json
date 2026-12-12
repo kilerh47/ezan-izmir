@@ -6,8 +6,8 @@
   "description": "Türkiye geneli ezan vakitleri — sade, hızlı ve offline çalışan PWA.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#141311",
+  "theme_color": "#141311",
   "orientation": "portrait",
   "icons": [
     {

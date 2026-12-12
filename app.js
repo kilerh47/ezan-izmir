@@ -100,6 +100,15 @@
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
   const SVG_NS = "http://www.w3.org/2000/svg";
 
+  const WAYPOINT_T = {
+    Imsak: 0.00,
+    Gunes: 0.20,
+    Ogle: 0.40,
+    Ikindi: 0.60,
+    Aksam: 0.80,
+    Yatsi: 1.00
+  };
+
   // ===== STATE =====
   let selectedCity = CITIES[0];
   let currentTimes = null;
@@ -120,23 +129,6 @@
     const monthPad = String(dateObj.getMonth() + 1).padStart(2, '0');
     const yearStr = String(dateObj.getFullYear());
     return `${dayPad}-${monthPad}-${yearStr}`;
-  }
-
-  // Celestial Horizon Orbit Math (Quadratic Bezier: P0=(20,38), P1=(160,8), P2=(300,38))
-  const WAYPOINT_T = {
-    Imsak: 0.00,
-    Gunes: 0.20,
-    Ogle: 0.40,
-    Ikindi: 0.60,
-    Aksam: 0.80,
-    Yatsi: 1.00
-  };
-
-  function getBezierPoint(t) {
-    t = Math.max(0, Math.min(1, t));
-    const x = (1 - t) * (1 - t) * 20 + 2 * (1 - t) * t * 160 + t * t * 300;
-    const y = (1 - t) * (1 - t) * 38 + 2 * (1 - t) * t * 8 + t * t * 38;
-    return { x, y };
   }
 
   function parseTime(timeStr, dateObj) {
@@ -208,18 +200,10 @@
     return entry;
   }
 
-  function hideOfflineOverlay() {
+  function setOfflineOverlayVisible(visible) {
     const overlay = document.getElementById('offline-overlay');
     if (!overlay) return;
-    overlay.classList.add('hidden');
-    overlay.classList.remove('flex');
-  }
-
-  function showOfflineOverlay() {
-    const overlay = document.getElementById('offline-overlay');
-    if (!overlay) return;
-    overlay.classList.remove('hidden');
-    overlay.classList.add('flex');
+    overlay.classList.toggle('hidden', !visible);
   }
 
   // Load data with 30-day offline support
@@ -251,21 +235,19 @@
 
     cachedMonthData = { ...storedData };
 
-    // If today is already cached, load it instantly without network delay
     if (storedData[fDay]) {
       currentTimes = storedData[fDay];
       loadedDayKey = fDay;
       if (typeof currentTimes.hijri === 'string' && currentTimes.hijri) {
         hijriStr = currentTimes.hijri;
       }
-      hideOfflineOverlay();
+      setOfflineOverlayVisible(false);
       renderUI();
     }
 
     const fetchOpts = { referrerPolicy: 'no-referrer', credentials: 'omit' };
 
     try {
-      // Fetch full calendar for the current month
       const res = await fetch(
         `https://api.aladhan.com/v1/calendarByCity?city=${encodeURIComponent(cityKeySnapshot)}&country=Turkey&method=13&month=${realNow.getMonth() + 1}&year=${yearStr}`,
         fetchOpts
@@ -294,14 +276,13 @@
           currentTimes = storedData[fDay];
           loadedDayKey = fDay;
           hijriStr = typeof currentTimes.hijri === 'string' ? currentTimes.hijri : "-- ------ ----";
-          hideOfflineOverlay();
+          setOfflineOverlayVisible(false);
           renderUI();
         }
       }
     } catch (err) {
       if (loadToken !== activeLoadToken || selectedCity.key !== cityKeySnapshot) return;
 
-      // If calendar API fails, try daily timings fallback
       if (!currentTimes) {
         try {
           const fallbackRes = await fetch(
@@ -326,12 +307,12 @@
             localStorage.setItem(cacheKey(), JSON.stringify(storedData));
           } catch (e) {}
 
-          hideOfflineOverlay();
+          setOfflineOverlayVisible(false);
           renderUI();
         } catch (fallbackErr) {
           if (loadToken !== activeLoadToken || selectedCity.key !== cityKeySnapshot) return;
           if (!currentTimes) {
-            showOfflineOverlay();
+            setOfflineOverlayVisible(true);
           }
         }
       }
@@ -349,29 +330,44 @@
     const days = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     document.getElementById('gregorian-date').textContent = `${realNow.getDate()} ${months[realNow.getMonth()]} ${realNow.getFullYear()}, ${days[realNow.getDay()]}`;
 
-    initArc();
+    initTrack();
     renderList();
     update();
   }
 
-  function initArc() {
-    const waypointsEl = document.getElementById('celestial-waypoints');
-    if (!waypointsEl) return;
-    waypointsEl.replaceChildren();
+  function initTrack() {
+    const ticksEl = document.getElementById('day-track-ticks');
+    if (!ticksEl) return;
+    ticksEl.replaceChildren();
 
     PRAYER_NAMES.forEach((p) => {
-      const t = WAYPOINT_T[p];
-      const { x, y } = getBezierPoint(t);
-
+      const x = 14 + WAYPOINT_T[p] * 292;
       const circle = document.createElementNS(SVG_NS, "circle");
-      circle.setAttribute("id", `svg-node-${p}`);
+      circle.setAttribute("id", `track-tick-${p}`);
       circle.setAttribute("cx", String(x));
-      circle.setAttribute("cy", String(y));
-      circle.setAttribute("r", "3.5");
-      circle.setAttribute("class", "node-circle");
-
-      waypointsEl.appendChild(circle);
+      circle.setAttribute("cy", "14");
+      circle.setAttribute("r", "2.5");
+      circle.setAttribute("class", "track-tick");
+      ticksEl.appendChild(circle);
     });
+  }
+
+  function createRowCheckSvg(id) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.id = id;
+    svg.setAttribute("class", "prayer-check hidden");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.5");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const polyline = document.createElementNS(SVG_NS, "polyline");
+    polyline.setAttribute("points", "20 6 9 17 4 12");
+    svg.appendChild(polyline);
+    return svg;
   }
 
   function renderList() {
@@ -382,28 +378,30 @@
     PRAYER_NAMES.forEach((p) => {
       const row = document.createElement('div');
       row.id = `list-row-${p}`;
-      row.className = 'glass-panel rounded-2xl px-4 py-2.5 sm:py-3 flex justify-between items-center transition-all';
+      row.className = 'prayer-row';
 
       const leftGroup = document.createElement('div');
-      leftGroup.className = 'flex items-center gap-2.5';
+      leftGroup.className = 'prayer-left';
 
       const nameSpan = document.createElement('span');
       nameSpan.id = `list-name-${p}`;
-      nameSpan.className = 'text-big font-black tracking-wide uppercase';
-      nameSpan.style.color = 'var(--text-muted)';
+      nameSpan.className = 'prayer-name';
       nameSpan.textContent = PRAYER_DISPLAY[p];
 
-      const badgeSpan = document.createElement('span');
-      badgeSpan.id = `list-badge-${p}`;
-      badgeSpan.className = 'status-badge hidden';
+      const statusSpan = document.createElement('span');
+      statusSpan.id = `list-status-${p}`;
+      statusSpan.className = 'prayer-status hidden';
+      statusSpan.textContent = 'Sıradaki';
+
+      const checkSvg = createRowCheckSvg(`list-check-${p}`);
 
       leftGroup.appendChild(nameSpan);
-      leftGroup.appendChild(badgeSpan);
+      leftGroup.appendChild(statusSpan);
+      leftGroup.appendChild(checkSvg);
 
       const timeSpan = document.createElement('span');
       timeSpan.id = `list-time-${p}`;
-      timeSpan.className = 'text-huge font-black tabular-nums outfit-font';
-      timeSpan.style.color = 'var(--text-main)';
+      timeSpan.className = 'prayer-time';
       timeSpan.textContent = currentTimes[p];
 
       row.appendChild(leftGroup);
@@ -447,7 +445,8 @@
       }
     }
 
-    if (!nextDate) {
+    const isAfterYatsi = !nextDate;
+    if (isAfterYatsi) {
       nextPrayer = "Imsak";
       const tmrw = new Date(now.getTime() + 86400000);
       const tmrwKey = formatDayKey(tmrw);
@@ -460,94 +459,83 @@
     const diffMs = nextDate.getTime() - now.getTime();
     const totalSec = Math.max(0, Math.floor(diffMs / 1000));
     document.getElementById('upcoming-prayer-name').textContent = PRAYER_DISPLAY[nextPrayer];
-    document.getElementById('target-prayer-time').textContent = `Sonraki Vakit: ${String(nextDate.getHours()).padStart(2, '0')}:${String(nextDate.getMinutes()).padStart(2, '0')}`;
+    document.getElementById('target-prayer-time').textContent = `${String(nextDate.getHours()).padStart(2, '0')}:${String(nextDate.getMinutes()).padStart(2, '0')}`;
     document.getElementById('hour-value').textContent = String(Math.floor(totalSec / 3600)).padStart(2, '0');
     document.getElementById('minute-value').textContent = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
     document.getElementById('second-value').textContent = String(totalSec % 60).padStart(2, '0');
 
     PRAYER_NAMES.forEach((p) => {
-      const node = document.getElementById(`svg-node-${p}`);
+      const tick = document.getElementById(`track-tick-${p}`);
       const row = document.getElementById(`list-row-${p}`);
-      const nameEl = document.getElementById(`list-name-${p}`);
-      const timeEl = document.getElementById(`list-time-${p}`);
-      const badgeEl = document.getElementById(`list-badge-${p}`);
+      const statusEl = document.getElementById(`list-status-${p}`);
+      const checkEl = document.getElementById(`list-check-${p}`);
 
-      if (!row) return;
+      const isActive = p === nextPrayer;
+      const isPassed = !isActive && now > dates[p];
 
-      if (p === nextPrayer) {
-        if (node) node.classList.add('active');
-        row.classList.remove('glass-panel');
-        row.classList.add('glass-active');
-        nameEl.style.color = 'var(--accent)';
-        timeEl.style.color = 'var(--text-main)';
-        row.style.opacity = '1';
-        if (badgeEl) {
-          badgeEl.className = 'status-badge active';
-          badgeEl.textContent = 'Sıradaki Vakit';
-        }
-      } else {
-        if (node) node.classList.remove('active');
-        row.classList.add('glass-panel');
-        row.classList.remove('glass-active');
-        nameEl.style.color = 'var(--text-muted)';
-        timeEl.style.color = 'var(--text-main)';
-
-        const isPassed = now > dates[p];
-        row.style.opacity = isPassed ? '0.72' : '1';
-        if (badgeEl) {
-          if (isPassed) {
-            badgeEl.className = 'status-badge passed';
-            badgeEl.textContent = '✓ Geçti';
-          } else {
-            badgeEl.className = 'status-badge hidden';
-          }
-        }
+      if (row) {
+        row.classList.toggle('is-active', isActive);
+        row.classList.toggle('is-passed', isPassed);
+      }
+      if (statusEl) {
+        statusEl.classList.toggle('hidden', !isActive);
+      }
+      if (checkEl) {
+        checkEl.classList.toggle('hidden', !isPassed);
+      }
+      if (tick) {
+        tick.classList.toggle('tick-active', isActive);
+        tick.classList.toggle('tick-passed', isPassed);
       }
     });
 
-    // Celestial Sun/Moon Orb Position along Horizon Bezier Track
+    // Horizontal Day Progress Track with moving Sun (day) / Moon (night)
     const totalPeriod = nextDate.getTime() - prevDate.getTime();
     const elapsed = now.getTime() - prevDate.getTime();
     const progress = totalPeriod > 0 ? Math.max(0, Math.min(1, elapsed / totalPeriod)) : 0;
-    const tStart = WAYPOINT_T[prevPrayer];
-    const tEnd = WAYPOINT_T[nextPrayer];
+
     let currentT;
     if (prevPrayer === "Yatsi" && nextPrayer === "Imsak") {
       currentT = 1.0 - progress;
     } else {
+      const tStart = WAYPOINT_T[prevPrayer];
+      const tEnd = WAYPOINT_T[nextPrayer];
       currentT = tStart + ((tEnd - tStart) * progress);
     }
-    const { x, y } = getBezierPoint(currentT);
-    const orb = document.getElementById('celestial-orb');
-    if (orb) {
-      orb.setAttribute('transform', `translate(${x}, ${y})`);
-    }
+
+    const trackX = 14 + currentT * 292;
+    const fillEl = document.getElementById('day-progress-fill');
+    const markerEl = document.getElementById('day-celestial-marker');
+    if (fillEl) fillEl.setAttribute('x2', String(trackX));
+    if (markerEl) markerEl.setAttribute('transform', `translate(${trackX}, 14)`);
 
     const isNightTime = now < dates.Gunes || now >= dates.Aksam;
     if (isNightTime !== lastIsNightTime) {
       lastIsNightTime = isNightTime;
-      const moonEl = document.getElementById('celestial-moon');
-      const sunEl = document.getElementById('celestial-sun');
-      if (moonEl && sunEl) {
-        moonEl.classList.toggle('hidden', !isNightTime);
-        sunEl.classList.toggle('hidden', isNightTime);
+      const sunEl = document.getElementById('day-sun-icon');
+      const moonEl = document.getElementById('day-moon-icon');
+      if (sunEl) sunEl.classList.toggle('hidden', isNightTime);
+      if (moonEl) moonEl.classList.toggle('hidden', !isNightTime);
+      if (markerEl) {
+        markerEl.classList.toggle('is-night', isNightTime);
+        markerEl.classList.toggle('is-day', !isNightTime);
       }
     }
   }
 
   // ===== THEME =====
-  function toggleTheme(save = true) {
+  function setTheme(dark, save = true) {
     if (save && navigator.vibrate) navigator.vibrate(10);
-    isDarkMode = !isDarkMode;
+    isDarkMode = Boolean(dark);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (isDarkMode) {
       document.documentElement.setAttribute('data-theme', 'dark');
-      if (themeMeta) themeMeta.setAttribute('content', '#090d16');
+      if (themeMeta) themeMeta.setAttribute('content', '#141311');
       document.getElementById('theme-icon-light').classList.add('hidden');
       document.getElementById('theme-icon-dark').classList.remove('hidden');
     } else {
       document.documentElement.removeAttribute('data-theme');
-      if (themeMeta) themeMeta.setAttribute('content', '#f8fafc');
+      if (themeMeta) themeMeta.setAttribute('content', '#f7f4ee');
       document.getElementById('theme-icon-light').classList.remove('hidden');
       document.getElementById('theme-icon-dark').classList.add('hidden');
     }
@@ -556,6 +544,10 @@
         localStorage.setItem('ezanTheme', isDarkMode ? 'dark' : 'light');
       } catch (e) {}
     }
+  }
+
+  function toggleTheme(save = true) {
+    setTheme(!isDarkMode, save);
   }
 
   // ===== CITY PICKER =====
@@ -580,7 +572,7 @@
     citySelectorBtn.setAttribute('aria-expanded', 'true');
     citySearch.value = '';
     renderCityList('');
-    setTimeout(() => citySearch.focus(), 350);
+    setTimeout(() => citySearch.focus(), 320);
   }
 
   function closeCitySheet() {
@@ -590,7 +582,7 @@
     citySelectorBtn.setAttribute('aria-expanded', 'false');
     setTimeout(() => {
       citySheet.classList.remove('visible');
-    }, 350);
+    }, 320);
   }
 
   function normalizeTrSearch(str) {
@@ -606,13 +598,14 @@
 
   function createCheckmarkSvg() {
     const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'checkmark w-5 h-5');
+    svg.setAttribute('class', 'checkmark');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2.5');
+    svg.setAttribute('stroke-width', '1.5');
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
 
     const polyline = document.createElementNS(SVG_NS, 'polyline');
     polyline.setAttribute('points', '20 6 9 17 4 12');
@@ -627,12 +620,8 @@
       : CITIES;
 
     cityListEl.replaceChildren();
-
-    if (filtered.length === 0) {
-      noResults.style.display = 'block';
-      return;
-    }
-    noResults.style.display = 'none';
+    noResults.classList.toggle('hidden', filtered.length > 0);
+    if (filtered.length === 0) return;
 
     filtered.forEach((city, index) => {
       if (!q && index === 3) {
@@ -669,17 +658,15 @@
       localStorage.setItem('ezanSelectedCity', JSON.stringify(city));
     } catch (e) {}
 
-    // Animate city name change
     cityNameDisplay.classList.add('changing');
     setTimeout(() => {
-      cityNameDisplay.textContent = city.name.toLocaleUpperCase('tr-TR');
+      cityNameDisplay.textContent = city.name;
       document.title = `Ezan Vakitleri — ${city.name}`;
       cityNameDisplay.classList.remove('changing');
-    }, 200);
+    }, 150);
 
     closeCitySheet();
 
-    // Reset and reload data
     currentTimes = null;
     loadedDayKey = null;
     cachedMonthData = {};
@@ -687,7 +674,7 @@
     document.getElementById('hijri-date').textContent = hijriStr;
     document.getElementById('prayer-list-container').replaceChildren();
     document.getElementById('upcoming-prayer-name').textContent = '--';
-    document.getElementById('target-prayer-time').textContent = 'Sonraki Vakit: --:--';
+    document.getElementById('target-prayer-time').textContent = '--:--';
 
     await loadData();
     update();
@@ -714,7 +701,6 @@
       offlineReloadBtn.addEventListener('click', () => window.location.reload());
     }
 
-    // Swipe down to close (touch gesture)
     let touchStartY = 0;
     cityPanel.addEventListener('touchstart', (e) => {
       touchStartY = e.touches[0].clientY;
@@ -739,14 +725,31 @@
       }
     });
 
-    // Load saved theme or honor OS dark preference on first launch
+    // Load saved theme or honor OS dark preference + live OS changes
     let savedTheme = null;
     try {
       savedTheme = localStorage.getItem('ezanTheme');
     } catch (e) {}
 
-    if (savedTheme === 'dark' || (savedTheme === null && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      toggleTheme(false);
+    const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    if (savedTheme === 'dark') {
+      setTheme(true, false);
+    } else if (savedTheme === 'light') {
+      setTheme(false, false);
+    } else if (darkMedia && darkMedia.matches) {
+      setTheme(true, false);
+    }
+
+    if (darkMedia && darkMedia.addEventListener) {
+      darkMedia.addEventListener('change', (e) => {
+        let override = null;
+        try {
+          override = localStorage.getItem('ezanTheme');
+        } catch (err) {}
+        if (override === null) {
+          setTheme(e.matches, false);
+        }
+      });
     }
 
     // Load saved city (validated against CITIES)
@@ -759,7 +762,7 @@
           : null;
         if (validCity) {
           selectedCity = validCity;
-          cityNameDisplay.textContent = validCity.name.toLocaleUpperCase('tr-TR');
+          cityNameDisplay.textContent = validCity.name;
           document.title = `Ezan Vakitleri — ${validCity.name}`;
         }
       }
