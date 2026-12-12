@@ -1,0 +1,41 @@
+{
+  "packageId": "io.github.kilerh47.ezanvakitleri",
+  "host": "kilerh47.github.io",
+  "name": "Ezan Vakitleri",
+  "launcherName": "Ezan",
+  "display": "standalone",
+  "themeColor": "#F7F4EE",
+  "themeColorDark": "#141311",
+  "navigationColor": "#F7F4EE",
+  "navigationColorDark": "#141311",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#141311",
+  "backgroundColor": "#141311",
+  "enableNotifications": false,
+  "startUrl": "/ezan-izmir/index.html",
+  "iconUrl": "https://kilerh47.github.io/ezan-izmir/icon-512.png",
+  "maskableIconUrl": "https://kilerh47.github.io/ezan-izmir/icon-512.png",
+  "splashScreenFadeOutDuration": 250,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "ezan"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "webManifestUrl": "https://kilerh47.github.io/ezan-izmir/manifest.json",
+  "fallbackType": "customtabs",
+  "orientation": "portrait",
+  "fullScopeUrl": "https://kilerh47.github.io/ezan-izmir/",
+  "minSdkVersion": 21,
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "shortcuts": [],
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

@@ -1,0 +1,19 @@
+# Signing keys and built Android binaries (never commit)
+*.keystore
+*.jks
+*.p12
+*.apk
+*.aab
+
+# Generated Bubblewrap Android project artifacts
+twa/app/
+twa/build/
+twa/.gradle/
+twa/gradle/
+twa/gradlew
+twa/gradlew.bat
+twa/build.gradle
+twa/settings.gradle
+twa/gradle.properties
+twa/manifest-checksum.txt
+twa/assetlinks.json
