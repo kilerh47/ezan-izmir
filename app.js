@@ -12,6 +12,14 @@
     Yatsi: "Yatsı"
   };
 
+  const THEMES = [
+    { id: "krem", name: "Zümrüt Krem", desc: "Sıcak kağıt ve koyu yeşil", themeColor: "#f6f2e9" },
+    { id: "lacivert", name: "Gece Mavisi", desc: "Koyu lacivert ve altın sarısı", themeColor: "#101b2d" },
+    { id: "bordo", name: "Gül & Bordo", desc: "Açık pembe zemin ve bordo", themeColor: "#faf2f2" },
+    { id: "turkuaz", name: "İznik Çini", desc: "Ferah açık mavi ve turkuaz", themeColor: "#eef6f8" },
+    { id: "gece", name: "Koyu Taş", desc: "Göz yormayan koyu taş ve yeşil", themeColor: "#141311" }
+  ];
+
   // 81 Turkish provinces — top 3 popular cities first, then remaining sorted A-Z
   const CITIES = [
     { name: "İzmir", key: "Izmir" },
@@ -111,9 +119,9 @@
 
   // ===== STATE =====
   let selectedCity = CITIES[0];
+  let currentThemeId = "krem";
   let currentTimes = null;
   let hijriStr = "-- ------ ----";
-  let isDarkMode = false;
   let loadedDayKey = null;
   let cachedMonthData = {};
   let isLoadingData = false;
@@ -359,7 +367,7 @@
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.5");
+    svg.setAttribute("stroke-width", "1.75");
     svg.setAttribute("stroke-linecap", "round");
     svg.setAttribute("stroke-linejoin", "round");
     svg.setAttribute("aria-hidden", "true");
@@ -523,31 +531,119 @@
     }
   }
 
-  // ===== THEME =====
-  function setTheme(dark, save = true) {
-    if (save && navigator.vibrate) navigator.vibrate(10);
-    isDarkMode = Boolean(dark);
+  // ===== SHARED CHECKMARK HELPER =====
+  function createCheckmarkSvg() {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'checkmark');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const polyline = document.createElementNS(SVG_NS, 'polyline');
+    polyline.setAttribute('points', '20 6 9 17 4 12');
+    svg.appendChild(polyline);
+    return svg;
+  }
+
+  // ===== COLOR THEME PICKER =====
+  let themeSheet;
+  let themePanel;
+  let themeBackdrop;
+  let themeListEl;
+  let themePickerBtn;
+  let themeSheetOpen = false;
+
+  function resolveTheme(rawId) {
+    if (rawId === 'light') return THEMES[0];
+    if (rawId === 'dark') return THEMES[4];
+    return THEMES.find((t) => t.id === rawId) || THEMES[0];
+  }
+
+  function applyTheme(themeId, save = true) {
+    const theme = resolveTheme(themeId);
+    currentThemeId = theme.id;
+    document.documentElement.setAttribute('data-theme', theme.id);
+
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (isDarkMode) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      if (themeMeta) themeMeta.setAttribute('content', '#141311');
-      document.getElementById('theme-icon-light').classList.add('hidden');
-      document.getElementById('theme-icon-dark').classList.remove('hidden');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-      if (themeMeta) themeMeta.setAttribute('content', '#f7f4ee');
-      document.getElementById('theme-icon-light').classList.remove('hidden');
-      document.getElementById('theme-icon-dark').classList.add('hidden');
+    if (themeMeta) themeMeta.setAttribute('content', theme.themeColor);
+
+    if (themeListEl) {
+      renderThemeList();
     }
+
     if (save) {
       try {
-        localStorage.setItem('ezanTheme', isDarkMode ? 'dark' : 'light');
+        localStorage.setItem('ezanTheme', theme.id);
       } catch (e) {}
     }
   }
 
-  function toggleTheme(save = true) {
-    setTheme(!isDarkMode, save);
+  function renderThemeList() {
+    if (!themeListEl) return;
+    themeListEl.replaceChildren();
+
+    THEMES.forEach((theme) => {
+      const option = document.createElement('div');
+      const isSelected = theme.id === currentThemeId;
+      option.className = 'theme-option' + (isSelected ? ' selected' : '');
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
+      const swatch = document.createElement('span');
+      swatch.className = `theme-swatch swatch-${theme.id}`;
+      swatch.setAttribute('aria-hidden', 'true');
+
+      const meta = document.createElement('div');
+      meta.className = 'theme-meta';
+
+      const name = document.createElement('span');
+      name.className = 'theme-name';
+      name.textContent = theme.name;
+
+      const desc = document.createElement('span');
+      desc.className = 'theme-desc';
+      desc.textContent = theme.desc;
+
+      meta.appendChild(name);
+      meta.appendChild(desc);
+
+      option.appendChild(swatch);
+      option.appendChild(meta);
+      option.appendChild(createCheckmarkSvg());
+
+      option.addEventListener('click', () => {
+        if (navigator.vibrate) navigator.vibrate(12);
+        applyTheme(theme.id, true);
+        closeThemeSheet();
+      });
+
+      themeListEl.appendChild(option);
+    });
+  }
+
+  function openThemeSheet() {
+    if (navigator.vibrate) navigator.vibrate(10);
+    if (sheetOpen) closeCitySheet();
+    themeSheetOpen = true;
+    renderThemeList();
+    themeSheet.classList.add('visible');
+    requestAnimationFrame(() => {
+      themePanel.classList.add('open');
+    });
+    themePickerBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeThemeSheet() {
+    themeSheetOpen = false;
+    themePanel.classList.remove('open');
+    themePickerBtn.setAttribute('aria-expanded', 'false');
+    setTimeout(() => {
+      themeSheet.classList.remove('visible');
+    }, 320);
   }
 
   // ===== CITY PICKER =====
@@ -563,6 +659,7 @@
 
   function openCitySheet() {
     if (navigator.vibrate) navigator.vibrate(10);
+    if (themeSheetOpen) closeThemeSheet();
     sheetOpen = true;
     citySheet.classList.add('visible');
     requestAnimationFrame(() => {
@@ -594,23 +691,6 @@
       .replace(/ı/g, 'i')
       .replace(/ö/g, 'o')
       .replace(/ç/g, 'c');
-  }
-
-  function createCheckmarkSvg() {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'checkmark');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '1.5');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-
-    const polyline = document.createElementNS(SVG_NS, 'polyline');
-    polyline.setAttribute('points', '20 6 9 17 4 12');
-    svg.appendChild(polyline);
-    return svg;
   }
 
   function renderCityList(filter) {
@@ -680,6 +760,17 @@
     update();
   }
 
+  function attachSwipeClose(panelEl, onClose) {
+    let startY = 0;
+    panelEl.addEventListener('touchstart', (e) => {
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    panelEl.addEventListener('touchend', (e) => {
+      const dy = e.changedTouches[0].clientY - startY;
+      if (dy > 80) onClose();
+    }, { passive: true });
+  }
+
   // ===== INIT =====
   window.addEventListener('DOMContentLoaded', () => {
     citySheet = document.getElementById('city-sheet');
@@ -691,27 +782,31 @@
     citySelectorBtn = document.getElementById('city-selector-btn');
     cityNameDisplay = document.getElementById('city-name-display');
 
-    document.getElementById('theme-switch').addEventListener('click', () => toggleTheme(true));
+    themeSheet = document.getElementById('theme-sheet');
+    themePanel = document.getElementById('theme-panel');
+    themeBackdrop = document.getElementById('theme-backdrop');
+    themeListEl = document.getElementById('theme-list');
+    themePickerBtn = document.getElementById('theme-picker-btn');
+
     citySelectorBtn.addEventListener('click', openCitySheet);
     cityBackdrop.addEventListener('click', closeCitySheet);
     citySearch.addEventListener('input', (e) => renderCityList(e.target.value));
+    attachSwipeClose(cityPanel, closeCitySheet);
+
+    themePickerBtn.addEventListener('click', openThemeSheet);
+    themeBackdrop.addEventListener('click', closeThemeSheet);
+    attachSwipeClose(themePanel, closeThemeSheet);
 
     const offlineReloadBtn = document.getElementById('offline-reload-btn');
     if (offlineReloadBtn) {
       offlineReloadBtn.addEventListener('click', () => window.location.reload());
     }
 
-    let touchStartY = 0;
-    cityPanel.addEventListener('touchstart', (e) => {
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-    cityPanel.addEventListener('touchend', (e) => {
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (dy > 80) closeCitySheet();
-    }, { passive: true });
-
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && sheetOpen) closeCitySheet();
+      if (e.key === 'Escape') {
+        if (sheetOpen) closeCitySheet();
+        if (themeSheetOpen) closeThemeSheet();
+      }
     });
 
     document.addEventListener('visibilitychange', () => {
@@ -725,31 +820,18 @@
       }
     });
 
-    // Load saved theme or honor OS dark preference + live OS changes
+    // Load saved theme (or default to krem / OS dark on first visit)
     let savedTheme = null;
     try {
       savedTheme = localStorage.getItem('ezanTheme');
     } catch (e) {}
 
-    const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-    if (savedTheme === 'dark') {
-      setTheme(true, false);
-    } else if (savedTheme === 'light') {
-      setTheme(false, false);
-    } else if (darkMedia && darkMedia.matches) {
-      setTheme(true, false);
-    }
-
-    if (darkMedia && darkMedia.addEventListener) {
-      darkMedia.addEventListener('change', (e) => {
-        let override = null;
-        try {
-          override = localStorage.getItem('ezanTheme');
-        } catch (err) {}
-        if (override === null) {
-          setTheme(e.matches, false);
-        }
-      });
+    if (savedTheme) {
+      applyTheme(savedTheme, false);
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      applyTheme('lacivert', false);
+    } else {
+      applyTheme('krem', false);
     }
 
     // Load saved city (validated against CITIES)

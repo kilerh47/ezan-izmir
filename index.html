@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="krem">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -8,7 +8,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.aladhan.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Ezan Vakitleri</title>
 
-  <meta name="theme-color" content="#f7f4ee">
+  <meta name="theme-color" content="#f6f2e9">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Ezan Vakitleri">
@@ -19,7 +19,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" defer></script>
 </head>
@@ -71,7 +71,7 @@
       <div class="location-col">
         <button id="city-selector-btn" type="button" class="city-trigger" aria-label="Şehir seç" aria-haspopup="dialog" aria-expanded="false">
           <span id="city-name-display">İzmir</span>
-          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 12 15 18 9"></polyline>
           </svg>
         </button>
@@ -83,26 +83,20 @@
 
       <div class="header-actions">
         <span id="digital-clock" class="live-clock">--:--</span>
-        <button id="theme-switch" type="button" class="icon-btn" aria-label="Tema değiştir">
-          <svg id="theme-icon-light" class="icon-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2"></path>
-            <path d="M12 20v2"></path>
-            <path d="m4.93 4.93 1.41 1.41"></path>
-            <path d="m17.66 17.66 1.41 1.41"></path>
-            <path d="M2 12h2"></path>
-            <path d="M20 12h2"></path>
-            <path d="m6.34 17.66-1.41 1.41"></path>
-            <path d="m19.07 4.93-1.41 1.41"></path>
+        <button id="theme-picker-btn" type="button" class="theme-trigger" aria-label="Tema seç" aria-haspopup="dialog" aria-expanded="false">
+          <svg class="icon-18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
           </svg>
-          <svg id="theme-icon-dark" class="icon-18 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-          </svg>
+          <span>Tema</span>
         </button>
       </div>
     </header>
 
-    <!-- HERO COUNTDOWN (OPEN ON BACKGROUND) -->
+    <!-- HERO COUNTDOWN (OPEN ON CALM BACKGROUND) -->
     <main class="hero-countdown">
       <p class="hero-context">
         <span id="upcoming-prayer-name">Akşam</span> vaktine kalan<span class="hero-sep" aria-hidden="true">·</span><span id="target-prayer-time" class="hero-target-time">--:--</span>
@@ -159,9 +153,9 @@
   </div>
 
   <!-- CITY PICKER BOTTOM SHEET -->
-  <div id="city-sheet" role="dialog" aria-modal="true" aria-label="Şehir seçimi">
-    <div id="city-backdrop"></div>
-    <div id="city-panel">
+  <div id="city-sheet" class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Şehir seçimi">
+    <div id="city-backdrop" class="sheet-backdrop"></div>
+    <div id="city-panel" class="sheet-panel">
       <div class="sheet-handle"></div>
       <div class="sheet-title">Şehir seçin</div>
 
@@ -177,6 +171,16 @@
 
       <div id="city-list" role="listbox"></div>
       <div id="no-results" class="no-results hidden">Şehir bulunamadı</div>
+    </div>
+  </div>
+
+  <!-- THEME PICKER BOTTOM SHEET -->
+  <div id="theme-sheet" class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Tema seçimi">
+    <div id="theme-backdrop" class="sheet-backdrop"></div>
+    <div id="theme-panel" class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">Renk teması seçin</div>
+      <div id="theme-list" role="listbox"></div>
     </div>
   </div>
 </body>

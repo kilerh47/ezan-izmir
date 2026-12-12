@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "App version name (e.g. 1.0.0)"
+        description: "App version name (e.g. 1.1.0)"
         required: false
-        default: "1.0.0"
+        default: "1.1.0"
         type: string
       version_code:
         description: "Integer version code (increment for updates)"
         required: false
-        default: "1"
+        default: "2"
         type: string
 
 permissions:
@@ -91,6 +91,9 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           bubblewrap update --skipVersionUpgrade
+          if [ -f app/build.gradle ]; then
+            sed -i -E 's/minifyEnabled[[:space:]]*=?[[:space:]]*true/minifyEnabled false/g' app/build.gradle
+          fi
           chmod +x gradlew
           ./gradlew assembleRelease
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
